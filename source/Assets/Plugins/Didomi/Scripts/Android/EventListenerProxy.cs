@@ -353,6 +353,13 @@ namespace IO.Didomi.SDK.Android
             // A custom action button was clicked in a widget
         }
 
+        public void widgetError(AndroidJavaObject @event)
+        {
+            var WidgetErrorEvent = ConvertToWidgetErrorEvent(@event);
+
+            _eventListener.OnWidgetError(WidgetErrorEvent);
+        }
+
         private static ErrorEvent ConvertToErrorEvent(AndroidJavaObject @event)
         {
             var errorMessage = GetErrorMessage(@event);
@@ -509,6 +516,14 @@ namespace IO.Didomi.SDK.Android
             var customActionId = GetCustomActionId(@event);
 
             return new WidgetCustomActionEvent(widgetId, layerName, customActionId);
+        }
+
+        private static WidgetErrorEvent ConvertToWidgetErrorEvent(AndroidJavaObject @event)
+        {
+            var widgetId = GetWidgetId(@event);
+            var reason = GetReason(@event);
+
+            return new WidgetErrorEvent(widgetId, reason);
         }
 
         private static string GetPurposeId(AndroidJavaObject @event)

@@ -15,6 +15,7 @@ public class WidgetsTestsSuite: DidomiBaseTests
     private bool widgetHiddenEvent = false;
     private bool widgetSwitchLayerEvent = false;
     private bool widgetCustomActionEvent = false;
+    private WidgetErrorEvent widgetErrorEvent = null;
 
     [OneTimeSetUp]
     protected void SetUpSuite()
@@ -23,6 +24,7 @@ public class WidgetsTestsSuite: DidomiBaseTests
         eventListener.HideWidget += EventListener_HideWidget;
         eventListener.WidgetSwitchLayer += EventListener_WidgetSwitchLayer;
         eventListener.WidgetCustomAction += EventListener_WidgetCustomAction;
+        eventListener.WidgetError += EventListener_WidgetError;
     }
 
     [UnitySetUp]
@@ -39,6 +41,7 @@ public class WidgetsTestsSuite: DidomiBaseTests
         eventListener.HideWidget -= EventListener_HideWidget;
         eventListener.WidgetSwitchLayer -= EventListener_WidgetSwitchLayer;
         eventListener.WidgetCustomAction -= EventListener_WidgetCustomAction;
+        eventListener.WidgetError -= EventListener_WidgetError;
     }
 
     [TearDown]
@@ -49,6 +52,7 @@ public class WidgetsTestsSuite: DidomiBaseTests
         widgetHiddenEvent = false;
         widgetSwitchLayerEvent = false;
         widgetCustomActionEvent = false;
+        widgetErrorEvent = null;
     }
 
     [Test]
@@ -79,6 +83,11 @@ public class WidgetsTestsSuite: DidomiBaseTests
 
         Assert.False(Didomi.GetInstance().IsWidgetVisible(), "No widget should be visible");
         Assert.False(widgetHiddenEvent, "HideWidget event should not be triggered");
+    }
+
+    private void EventListener_WidgetError(object sender, WidgetErrorEvent e)
+    {
+        widgetErrorEvent = e;
     }
 
     private void EventListener_ShowWidget(object sender, ShowWidgetEvent e)

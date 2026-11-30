@@ -57,6 +57,7 @@ namespace Assets.Plugins.Scripts.IOS
         DDMEventTypeHideWidget = 48,
         DDMEventTypeWidgetSwitchLayer = 49,
         DDMEventTypeWidgetCustomAction = 50,
+        DDMEventTypeWidgetError = 51,
         DDMEventTypeError = 1000,
     };
 }

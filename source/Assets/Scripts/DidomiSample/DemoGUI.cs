@@ -796,6 +796,7 @@ public class DemoGUI : MonoBehaviour
         eventListener.HideWidget += EventListener_HideWidget;
         eventListener.WidgetSwitchLayer += EventListener_WidgetSwitchLayer;
         eventListener.WidgetCustomAction += EventListener_WidgetCustomAction;
+        eventListener.WidgetError += EventListener_WidgetError;
 
         Didomi.GetInstance().AddEventListener(eventListener);
     }
@@ -980,6 +981,11 @@ public class DemoGUI : MonoBehaviour
     private void EventListener_WidgetCustomAction(object sender, WidgetCustomActionEvent e)
     {
         message += "\nEvent: WidgetCustomAction, WidgetId=" + e.getWidgetId() + ", LayerName=" + e.getLayerName() + ", CustomActionId=" + e.getCustomActionId();
+    }
+
+    private void EventListener_WidgetError(object sender, WidgetErrorEvent e)
+    {
+        message += "\nEvent: WidgetError, WidgetId=" + e.getWidgetId() + ", Reason=" + e.getReason();
     }
 
     private void VendorStatusListener_VendorStatusChanged(object sender, CurrentUserStatus.VendorStatus status)
