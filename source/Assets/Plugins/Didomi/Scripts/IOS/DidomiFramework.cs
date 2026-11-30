@@ -549,9 +549,19 @@ namespace IO.Didomi.SDK.IOS
 
         public delegate void OnWidgetCustomActionEventListenerDelegate(int eventType, string widgetId, string layerName, string customActionId);
 
+        public delegate void OnWidgetErrorEventListenerDelegate(int eventType, string widgetId, string reason);
+
 #if (UNITY_IOS || UNITY_TVOS) && !UNITY_EDITOR
         [DllImport("__Internal")]
-        private static extern void addEventListener(OnEventListenerDelegate eventListenerDelegate, OnSyncReadyEventListenerDelegate syncReadyEventListenerDelegate, OnIntegrationErrorEventListenerDelegate integrationErrorEventListenerDelegate, OnShowWidgetEventListenerDelegate showWidgetEventListenerDelegate, OnWidgetSwitchLayerEventListenerDelegate widgetSwitchLayerEventListenerDelegate, OnWidgetCustomActionEventListenerDelegate widgetCustomActionEventListenerDelegate);
+        private static extern void addEventListener(
+            OnEventListenerDelegate eventListenerDelegate, 
+            OnSyncReadyEventListenerDelegate syncReadyEventListenerDelegate, 
+            OnIntegrationErrorEventListenerDelegate integrationErrorEventListenerDelegate, 
+            OnShowWidgetEventListenerDelegate showWidgetEventListenerDelegate, 
+            OnWidgetSwitchLayerEventListenerDelegate widgetSwitchLayerEventListenerDelegate, 
+            OnWidgetCustomActionEventListenerDelegate widgetCustomActionEventListenerDelegate, 
+            OnWidgetErrorEventListenerDelegate widgetErrorEventListenerDelegate
+        );
 
         [DllImport("__Internal")]
         private static extern int syncAcknowledgedCallback(int callbackIndex);
@@ -564,7 +574,15 @@ namespace IO.Didomi.SDK.IOS
         {
             eventListenerInner = eventListener;
 #if (UNITY_IOS || UNITY_TVOS) && !UNITY_EDITOR
-            addEventListener(CallOnEventListenerDelegate, CallOnSyncReadyEventListenerDelegate, CallOnIntegrationErrorEventListenerDelegate, CallOnShowWidgetEventListenerDelegate, CallOnWidgetSwitchLayerEventListenerDelegate, CallOnWidgetCustomActionEventListenerDelegate);
+            addEventListener(
+                CallOnEventListenerDelegate, 
+                CallOnSyncReadyEventListenerDelegate, 
+                CallOnIntegrationErrorEventListenerDelegate, 
+                CallOnShowWidgetEventListenerDelegate, 
+                CallOnWidgetSwitchLayerEventListenerDelegate, 
+                CallOnWidgetCustomActionEventListenerDelegate, 
+                CallOnWidgetErrorEventListenerDelegate
+            );
 #endif
         }
 
@@ -794,6 +812,21 @@ namespace IO.Didomi.SDK.IOS
                         widgetId,
                         layerName,
                         customActionId
+                    ));
+                    break;
+            }
+        }
+
+        [AOT.MonoPInvokeCallback(typeof(OnWidgetErrorEventListenerDelegate))]
+        static void CallOnWidgetErrorEventListenerDelegate(int eventType, string widgetId, string reason)
+        {
+            DDMEventType eventTypeEnum = (DDMEventType)eventType;
+            switch (eventTypeEnum)
+            {
+                case DDMEventType.DDMEventTypeWidgetError:
+                    eventListenerInner.OnWidgetError(new WidgetErrorEvent(
+                        widgetId,
+                        reason
                     ));
                     break;
             }

@@ -206,6 +206,10 @@ namespace IO.Didomi.SDK.Events
         /// A custom action button was clicked in a widget
         /// </summary>
         public event EventHandler<WidgetCustomActionEvent> WidgetCustomAction;
+        /// <summary>
+        /// A widget failed to load, show, or hide
+        /// </summary>
+        public event EventHandler<WidgetErrorEvent> WidgetError;
 
         public DidomiEventListener() { }
 
@@ -493,6 +497,11 @@ namespace IO.Didomi.SDK.Events
         {
             WidgetCustomAction?.Invoke(this, @event);
             // A custom action button was clicked in a widget
+        }
+
+        public void OnWidgetError(WidgetErrorEvent @event)
+        {
+            WidgetError?.Invoke(this, @event);
         }
     }
 }
