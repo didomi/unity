@@ -359,6 +359,11 @@ namespace IO.Didomi.SDK.UnityEditor
             ShowNoticeMockUI();
         }
 
+        public void ShowConsentUI()
+        {
+            LogStub("ShowConsentUI");
+        }
+
         private void ShowNoticeMockUI()
         {
             GetMockUIScript().ShowNoticeUI();

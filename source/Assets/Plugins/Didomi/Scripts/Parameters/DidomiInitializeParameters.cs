@@ -91,6 +91,17 @@ namespace IO.Didomi.SDK
         public string apiPath { get; }
 
         /// <summary>
+        /// If set to <c>false</c>, the SDK does not display the consent UI (notice and preferences) by itself:
+        /// it triggers the <c>ConsentUIReady</c> event when the UI is ready, and the app displays it with <c>Didomi.GetInstance().ShowConsentUI()</c>.
+        /// The <c>ConsentUIFinished</c> event is triggered when the UI must be dismissed (the plugin removes the UI it displayed).
+        /// To dismiss the UI from the app, call <c>HideNotice()</c> / <c>HidePreferences()</c>. <c>true</c> by default.
+        /// On Android, the manual mode requires the Web SDK UI (<c>notice.enableWebView</c> in the configuration):
+        /// otherwise the SDK displays its native UI automatically (an Error event is triggered at initialization).
+        /// On iOS, the manual mode cannot be combined with <c>sdkPath</c> / <c>apiPath</c>: when it is <c>false</c>, they are ignored (a warning is logged).
+        /// </summary>
+        public bool handleConsentUIAutomatically { get; }
+
+        /// <summary>
         /// Initialization parameters for Didomi SDK
         /// </summary>
         /// <param name="apiKey">Your API key.</param>
@@ -123,6 +134,13 @@ namespace IO.Didomi.SDK
         /// <param name="isUnderage">If set to true, the SDK will only display the underage notice (false by default).</param>
         /// <param name="sdkPath">Base URL for static files. Defaults to Didomi CDN if null. Must use HTTPS.</param>
         /// <param name="apiPath">Base URL for API requests. Defaults to Didomi API if null. Must use HTTPS.</param>
+        /// <param name="handleConsentUIAutomatically">If set to <c>false</c>, the SDK does not display the consent UI (notice and preferences) by itself:
+        /// it triggers the <c>ConsentUIReady</c> event when the UI is ready, and the app displays it with <c>Didomi.GetInstance().ShowConsentUI()</c>.
+        /// The <c>ConsentUIFinished</c> event is triggered when the UI must be dismissed (the plugin removes the UI it displayed).
+        /// To dismiss the UI from the app, call <c>HideNotice()</c> / <c>HidePreferences()</c>. <c>true</c> by default.
+        /// On Android, the manual mode requires the Web SDK UI (<c>notice.enableWebView</c> in the configuration):
+        /// otherwise the SDK displays its native UI automatically (an Error event is triggered at initialization).
+        /// On iOS, the manual mode cannot be combined with <c>sdkPath</c> / <c>apiPath</c>: when it is <c>false</c>, they are ignored (a warning is logged).</param>
         public DidomiInitializeParameters(
             string apiKey,
             string localConfigurationPath = null,
@@ -137,7 +155,8 @@ namespace IO.Didomi.SDK
             string regionCode = null,
             bool isUnderage = false,
             string sdkPath = null,
-            string apiPath = null
+            string apiPath = null,
+            bool handleConsentUIAutomatically = true
         ) {
             this.apiKey = apiKey;
             this.localConfigurationPath = localConfigurationPath;
@@ -153,6 +172,7 @@ namespace IO.Didomi.SDK
             this.isUnderage = isUnderage;
             this.sdkPath = sdkPath;
             this.apiPath = apiPath;
+            this.handleConsentUIAutomatically = handleConsentUIAutomatically;
         }
     }
 }

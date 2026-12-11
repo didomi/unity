@@ -360,6 +360,21 @@ namespace IO.Didomi.SDK.Android
             _eventListener.OnWidgetError(WidgetErrorEvent);
         }
 
+        public void consentUIReady(AndroidJavaObject @event)
+        {
+            AndroidConsentUIHandler.OnConsentUIReady(GetConsentUIView(@event));
+
+            _eventListener.OnConsentUIReady(new ConsentUIReadyEvent());
+        }
+
+        public void consentUIFinished(AndroidJavaObject @event)
+        {
+            // Remove the consent UI displayed by the plugin before notifying the app
+            AndroidConsentUIHandler.OnConsentUIFinished(GetConsentUIView(@event));
+
+            _eventListener.OnConsentUIFinished(new ConsentUIFinishedEvent());
+        }
+
         private static ErrorEvent ConvertToErrorEvent(AndroidJavaObject @event)
         {
             var errorMessage = GetErrorMessage(@event);
@@ -524,6 +539,14 @@ namespace IO.Didomi.SDK.Android
             var reason = GetReason(@event);
 
             return new WidgetErrorEvent(widgetId, reason);
+        }
+
+        private static AndroidJavaObject GetConsentUIView(AndroidJavaObject @event)
+        {
+            using (var uiEvent = @event?.Call<AndroidJavaObject>("getUiEvent"))
+            {
+                return uiEvent?.Call<AndroidJavaObject>("getView");
+            }
         }
 
         private static string GetPurposeId(AndroidJavaObject @event)

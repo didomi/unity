@@ -276,6 +276,11 @@ namespace IO.Didomi.SDK.Android
             CallVoidMethodWithActivityArg("showNotice");
         }
 
+        public void ShowConsentUI()
+        {
+            AndroidConsentUIHandler.ShowConsentUI();
+        }
+
         public void ShowPreferences(Didomi.Views view)
         {
             try

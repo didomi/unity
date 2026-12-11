@@ -51,6 +51,7 @@ namespace IO.Didomi.SDK.Interfaces
         void OnReady(Action didomiCallable);
         void SetupUI();
         void ShowNotice();
+        void ShowConsentUI();
         void ShowPreferences(Didomi.Views view);
         void ShowWidget(DidomiWidgetParameters parameters);
         void HideWidget();

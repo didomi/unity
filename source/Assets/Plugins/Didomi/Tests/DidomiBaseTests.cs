@@ -43,7 +43,8 @@ public abstract class DidomiBaseTests
         string noticeId = "Ar7NPQ72",
         string countryCode = null,
         string regionCode = null,
-        bool isUnderage = false
+        bool isUnderage = false,
+        bool handleConsentUIAutomatically = true
     )
     {
         Didomi didomi = Didomi.GetInstance();
@@ -62,7 +63,8 @@ public abstract class DidomiBaseTests
                 noticeId: noticeId,
                 countryCode: countryCode,
                 regionCode: regionCode,
-                isUnderage: isUnderage
+                isUnderage: isUnderage,
+                handleConsentUIAutomatically: handleConsentUIAutomatically
             ));
         }
         catch (Exception ex)

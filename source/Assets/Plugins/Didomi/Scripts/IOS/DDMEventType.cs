@@ -51,8 +51,9 @@ namespace Assets.Plugins.Scripts.IOS
         DDMEventTypeDCSSignatureReady = 41,
         DDMEventTypeDCSSignatureError = 42,
         DDMEventTypeIntegrationError = 43,
-        // Values 44 to 46 are used by events that are not exposed in the Unity SDK
-        // (ConsentChangedWithObject, OnConsentUIReady, OnConsentUIFinished).
+        // Value 44 is used by an event that is not exposed in the Unity SDK (ConsentChangedWithObject).
+        DDMEventTypeConsentUIReady = 45,
+        DDMEventTypeConsentUIFinished = 46,
         DDMEventTypeShowWidget = 47,
         DDMEventTypeHideWidget = 48,
         DDMEventTypeWidgetSwitchLayer = 49,

@@ -66,7 +66,8 @@ namespace IO.Didomi.SDK.IOS
                 string regionCode,
                 bool isUnderage,
                 string sdkPath,
-                string apiPath
+                string apiPath,
+                bool handleConsentUIAutomatically
         );
 #endif
 
@@ -85,7 +86,8 @@ namespace IO.Didomi.SDK.IOS
                 initializeParameters.regionCode,
                 initializeParameters.isUnderage,
                 initializeParameters.sdkPath,
-                initializeParameters.apiPath
+                initializeParameters.apiPath,
+                initializeParameters.handleConsentUIAutomatically
                 );
 #endif
         }
@@ -479,6 +481,18 @@ namespace IO.Didomi.SDK.IOS
 
 #if (UNITY_IOS || UNITY_TVOS) && !UNITY_EDITOR
         [DllImport("__Internal")]
+        private static extern void showConsentUI();
+#endif
+
+        public static void ShowConsentUI()
+        {
+#if (UNITY_IOS || UNITY_TVOS) && !UNITY_EDITOR
+            showConsentUI();
+#endif
+        }
+
+#if (UNITY_IOS || UNITY_TVOS) && !UNITY_EDITOR
+        [DllImport("__Internal")]
         private static extern void updateSelectedLanguage(string languageCode);
 #endif
 
@@ -632,6 +646,12 @@ namespace IO.Didomi.SDK.IOS
                     break;
                 case DDMEventType.DDMEventTypeHidePreferences:
                     eventListenerInner.OnHidePreferences(new HidePreferencesEvent());
+                    break;
+                case DDMEventType.DDMEventTypeConsentUIReady:
+                    eventListenerInner.OnConsentUIReady(new ConsentUIReadyEvent());
+                    break;
+                case DDMEventType.DDMEventTypeConsentUIFinished:
+                    eventListenerInner.OnConsentUIFinished(new ConsentUIFinishedEvent());
                     break;
                 case DDMEventType.DDMEventTypePreferencesClickAgreeToAll:
                     eventListenerInner.OnPreferencesClickAgreeToAll(new PreferencesClickAgreeToAllEvent());

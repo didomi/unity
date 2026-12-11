@@ -14,6 +14,8 @@ public class UITestsSuite: DidomiBaseTests
     private bool noticeHiddenEvent = false;
     private bool preferencesDisplayedEvent = false;
     private bool preferencesHiddenEvent = false;
+    private bool consentUIReadyEvent = false;
+    private bool consentUIFinishedEvent = false;
 
     [OneTimeSetUp]
     protected void SetUpSuite()
@@ -22,6 +24,8 @@ public class UITestsSuite: DidomiBaseTests
         eventListener.HideNotice += EventListener_HideNotice;
         eventListener.ShowPreferences += EventListener_ShowPreferences;
         eventListener.HidePreferences += EventListener_HidePreferences;
+        eventListener.ConsentUIReady += EventListener_ConsentUIReady;
+        eventListener.ConsentUIFinished += EventListener_ConsentUIFinished;
     }
 
     [UnitySetUp]
@@ -44,6 +48,8 @@ public class UITestsSuite: DidomiBaseTests
         eventListener.HideNotice -= EventListener_HideNotice;
         eventListener.ShowPreferences -= EventListener_ShowPreferences;
         eventListener.HidePreferences -= EventListener_HidePreferences;
+        eventListener.ConsentUIReady -= EventListener_ConsentUIReady;
+        eventListener.ConsentUIFinished -= EventListener_ConsentUIFinished;
 
     }
 
@@ -154,12 +160,24 @@ public class UITestsSuite: DidomiBaseTests
         preferencesHiddenEvent = true;
     }
 
+    private void EventListener_ConsentUIReady(object sender, ConsentUIReadyEvent e)
+    {
+        consentUIReadyEvent = true;
+    }
+
+    private void EventListener_ConsentUIFinished(object sender, ConsentUIFinishedEvent e)
+    {
+        consentUIFinishedEvent = true;
+    }
+
     private void ResetEvents()
     {
         noticeDisplayedEvent = false;
         noticeHiddenEvent = false;
         preferencesDisplayedEvent = false;
         preferencesHiddenEvent = false;
+        consentUIReadyEvent = false;
+        consentUIFinishedEvent = false;
     }
 
     private IEnumerator SetupUIWithoutNotice()
@@ -185,5 +203,8 @@ public class UITestsSuite: DidomiBaseTests
         Assert.AreEqual(expectNoticeHidden, noticeHiddenEvent, $"{message} - Issue with HideNotice event");
         Assert.AreEqual(expectPreferencesDisplayed, preferencesDisplayedEvent, $"{message} - Issue with ShowPreferences event");
         Assert.AreEqual(expectPreferencesHidden, preferencesHiddenEvent, $"{message} - Issue with HidePreferences event");
+        // The consent UI is handled automatically in this suite
+        Assert.False(consentUIReadyEvent, $"{message} - ConsentUIReady event should not be triggered");
+        Assert.False(consentUIFinishedEvent, $"{message} - ConsentUIFinished event should not be triggered");
     }
 }

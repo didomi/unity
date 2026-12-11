@@ -210,6 +210,16 @@ namespace IO.Didomi.SDK.Events
         /// A widget failed to load, show, or hide
         /// </summary>
         public event EventHandler<WidgetErrorEvent> WidgetError;
+        /// <summary>
+        /// The consent UI is ready to be displayed by the app with <c>Didomi.GetInstance().ShowConsentUI()</c>
+        /// (only when <c>handleConsentUIAutomatically</c> is <c>false</c>, see <see cref="ConsentUIReadyEvent"/>)
+        /// </summary>
+        public event EventHandler<ConsentUIReadyEvent> ConsentUIReady;
+        /// <summary>
+        /// The consent UI must be dismissed. The plugin already removed the UI it displayed with <c>ShowConsentUI()</c>
+        /// (only when <c>handleConsentUIAutomatically</c> is <c>false</c>, see <see cref="ConsentUIFinishedEvent"/>)
+        /// </summary>
+        public event EventHandler<ConsentUIFinishedEvent> ConsentUIFinished;
 
         public DidomiEventListener() { }
 
@@ -502,6 +512,16 @@ namespace IO.Didomi.SDK.Events
         public void OnWidgetError(WidgetErrorEvent @event)
         {
             WidgetError?.Invoke(this, @event);
+        }
+
+        public void OnConsentUIReady(ConsentUIReadyEvent @event)
+        {
+            ConsentUIReady?.Invoke(this, @event);
+        }
+
+        public void OnConsentUIFinished(ConsentUIFinishedEvent @event)
+        {
+            ConsentUIFinished?.Invoke(this, @event);
         }
     }
 }
