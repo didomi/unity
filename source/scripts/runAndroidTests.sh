@@ -36,6 +36,7 @@ cd "$projectDir"
 mkdir -p artifacts
 
 . "$scriptsDir/ensureUnityClosed.sh"
+. "$scriptsDir/explainUnityFailure.sh"
 ensure_unity_closed "$projectDir" || exit 1
 
 EMULATOR_SERIAL=""
@@ -222,6 +223,7 @@ then
     echo "Android tests timed out after $ATTEMPTS attempt(s)"
     exit 1
 else
-    echo "Android tests failed with exit code $result"
+    echo "Android tests failed with exit code $result, see $projectDir/$LOG_PATH"
+    explain_unity_failure $result "$projectDir/$LOG_PATH"
     exit 1
 fi
