@@ -229,6 +229,7 @@ namespace IO.Didomi.SDK.Android
         /// </summary>
         private static void CleanupConsentWebView(AndroidJavaObject view)
         {
+            // TODO: call cleanup() without fallback once the Android SDK keeps DidomiConsentWebView (CMP-7452)
             try
             {
                 view.Call("cleanup");
@@ -263,6 +264,7 @@ namespace IO.Didomi.SDK.Android
             // If handleBackNavigation() cannot be found, the Back press is still consumed:
             // the consent UI cannot be dismissed with the Back button
             var view = displayedViews[displayedViews.Count - 1];
+            // TODO: call handleBackNavigation() without fallback once the Android SDK keeps DidomiConsentWebView (CMP-7452)
             try
             {
                 view.Call<bool>("handleBackNavigation");
