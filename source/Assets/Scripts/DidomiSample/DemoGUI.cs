@@ -797,6 +797,8 @@ public class DemoGUI : MonoBehaviour
         eventListener.WidgetSwitchLayer += EventListener_WidgetSwitchLayer;
         eventListener.WidgetCustomAction += EventListener_WidgetCustomAction;
         eventListener.WidgetError += EventListener_WidgetError;
+        eventListener.ConsentUIReady += EventListener_ConsentUIReady;
+        eventListener.ConsentUIFinished += EventListener_ConsentUIFinished;
 
         Didomi.GetInstance().AddEventListener(eventListener);
     }
@@ -986,6 +988,18 @@ public class DemoGUI : MonoBehaviour
     private void EventListener_WidgetError(object sender, WidgetErrorEvent e)
     {
         message += "\nEvent: WidgetError, WidgetId=" + e.getWidgetId() + ", Reason=" + e.getReason();
+    }
+
+    private void EventListener_ConsentUIReady(object sender, ConsentUIReadyEvent e)
+    {
+        message += "\nEvent: ConsentUIReady";
+        // Manual consent UI mode (handleConsentUIAutomatically: false): display the consent UI
+        Didomi.GetInstance().ShowConsentUI();
+    }
+
+    private void EventListener_ConsentUIFinished(object sender, ConsentUIFinishedEvent e)
+    {
+        message += "\nEvent: ConsentUIFinished";
     }
 
     private void VendorStatusListener_VendorStatusChanged(object sender, CurrentUserStatus.VendorStatus status)

@@ -338,8 +338,30 @@ void setUserAgent(char* name, char* version)
     [[Didomi shared] setUserAgentWithName: CreateNSString(name) version:CreateNSString(version)];
 }
 
-void initializeWithParameters(char* apiKey, char* localConfigurationPath, char* remoteConfigurationURL, char* providerId, bool disableDidomiRemoteConfig, char* languageCode, char* noticeId, char* countryCode, char* regionCode, bool isUnderage, char* sdkPath, char* apiPath)
+void initializeWithParameters(char* apiKey, char* localConfigurationPath, char* remoteConfigurationURL, char* providerId, bool disableDidomiRemoteConfig, char* languageCode, char* noticeId, char* countryCode, char* regionCode, bool isUnderage, char* sdkPath, char* apiPath, bool handleConsentUIAutomatically)
 {
+    if (!handleConsentUIAutomatically) {
+        // The iOS SDK has no initializer combining handleConsentUIAutomatically with sdkPath / apiPath
+        if (sdkPath != NULL || apiPath != NULL) {
+            NSLog(@"Didomi - Warning: sdkPath and apiPath are ignored on iOS when handleConsentUIAutomatically is false");
+        }
+        DidomiInitializeParameters *parameters = [[DidomiInitializeParameters alloc]
+            initWithApiKey: CreateNSString(apiKey)
+            localConfigurationPath: CreateNSStringNullable(localConfigurationPath)
+            remoteConfigurationURL: CreateNSStringNullable(remoteConfigurationURL)
+            providerID: CreateNSStringNullable(providerId)
+            disableDidomiRemoteConfig: disableDidomiRemoteConfig
+            languageCode: CreateNSStringNullable(languageCode)
+            noticeID: CreateNSStringNullable(noticeId)
+            countryCode: CreateNSStringNullable(countryCode)
+            regionCode: CreateNSStringNullable(regionCode)
+            isUnderage: isUnderage
+            handleConsentUIAutomatically: NO
+        ];
+        [[Didomi shared] initialize: parameters];
+        return;
+    }
+
     DidomiInitializeParameters *parameters = [[DidomiInitializeParameters alloc]
         initWithApiKey: CreateNSString(apiKey)
         localConfigurationPath: CreateNSStringNullable(localConfigurationPath)
@@ -503,6 +525,126 @@ int shouldUserStatusBeCollected()
 void showNotice()
 {
     [[Didomi shared] showNotice];
+}
+
+#pragma mark - Manual consent UI mode
+
+// View controller received in the last onConsentUIReady event, kept until its onConsentUIFinished event
+static UIViewController *pendingConsentUIController = nil;
+// Consent UI view controllers presented by the plugin
+static NSMutableArray<UIViewController *> *consentUIControllersPresentedByPlugin = [[NSMutableArray alloc] init];
+
+static void RunOnMainThread(void (^block)(void))
+{
+    if ([NSThread isMainThread]) {
+        block();
+    } else {
+        dispatch_async(dispatch_get_main_queue(), block);
+    }
+}
+
+static UIWindow *GetKeyWindow(void)
+{
+    if (@available(iOS 13.0, tvOS 13.0, *)) {
+        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+            if (![scene isKindOfClass:[UIWindowScene class]]) {
+                continue;
+            }
+            for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+                if (window.isKeyWindow) {
+                    return window;
+                }
+            }
+        }
+    }
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    return [UIApplication sharedApplication].keyWindow;
+#pragma clang diagnostic pop
+}
+
+static UIViewController *GetTopMostViewController(void)
+{
+    UIViewController *controller = GetKeyWindow().rootViewController ?: UnityGetGLViewController();
+    while (controller.presentedViewController != nil && !controller.presentedViewController.isBeingDismissed) {
+        controller = controller.presentedViewController;
+    }
+    return controller;
+}
+
+/**
+ Whether a consent UI presented by the plugin is still displayed (the controllers that are no longer presented are forgotten).
+ */
+static BOOL IsConsentUIPresentedByPlugin(void)
+{
+    NSIndexSet *dismissed = [consentUIControllersPresentedByPlugin indexesOfObjectsPassingTest:^BOOL(UIViewController *controller, NSUInteger index, BOOL *stop) {
+        return controller.presentingViewController == nil;
+    }];
+    [consentUIControllersPresentedByPlugin removeObjectsAtIndexes:dismissed];
+    return consentUIControllersPresentedByPlugin.count > 0;
+}
+
+static void PresentConsentUIController(UIViewController *controller)
+{
+    if (controller.presentingViewController != nil) {
+        NSLog(@"Didomi - showConsentUI: the consent UI is already displayed");
+        return;
+    }
+    UIViewController *presenter = GetTopMostViewController();
+    if (presenter == nil) {
+        NSLog(@"Didomi - Unable to display the consent UI: no view controller to present it from");
+        return;
+    }
+    // The controller keeps the modalPresentationStyle set by the SDK
+    [consentUIControllersPresentedByPlugin addObject:controller];
+    [presenter presentViewController:controller animated:YES completion:nil];
+}
+
+static void HandleConsentUIReady(DDMUIEvent * _Nullable event)
+{
+    UIViewController *controller = event.viewController;
+    if (controller == nil) {
+        return;
+    }
+    pendingConsentUIController = controller;
+    // e.g. the preferences presented over a notice displayed by the plugin
+    if (IsConsentUIPresentedByPlugin()) {
+        PresentConsentUIController(controller);
+    }
+}
+
+static void HandleConsentUIFinished(DDMUIEvent * _Nullable event)
+{
+    UIViewController *controller = event.viewController;
+    if (controller == nil) {
+        return;
+    }
+    if (pendingConsentUIController == controller) {
+        pendingConsentUIController = nil;
+    }
+    // Dismiss only what the plugin presented. The SDK also triggers this event for controllers it presented itself
+    // (e.g. preferences in automatic mode), and dismissing one of them makes it trigger the event again.
+    // Forget the controller before dismissing it for the same reason.
+    if (![consentUIControllersPresentedByPlugin containsObject:controller]) {
+        return;
+    }
+    [consentUIControllersPresentedByPlugin removeObject:controller];
+    // Ask the presenting controller: dismissing a controller that presented another one would only dismiss the latter
+    UIViewController *presenting = controller.presentingViewController;
+    if (presenting != nil) {
+        [presenting dismissViewControllerAnimated:YES completion:nil];
+    }
+}
+
+void showConsentUI()
+{
+    RunOnMainThread(^{
+        if (pendingConsentUIController == nil) {
+            NSLog(@"Didomi - showConsentUI: no consent UI to display (wait for the ConsentUIReady event)");
+            return;
+        }
+        PresentConsentUIController(pendingConsentUIController);
+    });
 }
 
 char* getJavaScriptForWebView()
@@ -1250,6 +1392,21 @@ void addEventListener( void (*event_listener_handler) (int, char *), void (*sync
         char * reason = convertNSStringToCString([event reason]);
 
         widget_error_event_listener_handler(DDMEventTypeWidgetError, widgetId, reason);
+
+    };
+
+    eventListener.onConsentUIReady = ^(DDMUIEvent * _Nullable event){
+
+        HandleConsentUIReady(event);
+        event_listener_handler(DDMEventTypeOnConsentUIReady, NULL);
+
+    };
+
+    eventListener.onConsentUIFinished = ^(DDMUIEvent * _Nullable event){
+
+        // Dismiss the consent UI presented by the plugin before notifying the app
+        HandleConsentUIFinished(event);
+        event_listener_handler(DDMEventTypeOnConsentUIFinished, NULL);
 
     };
 

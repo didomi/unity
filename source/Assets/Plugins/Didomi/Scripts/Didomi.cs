@@ -504,6 +504,22 @@ namespace IO.Didomi.SDK
         }
 
         /// <summary>
+        /// Display the consent UI received in the last <c>ConsentUIReady</c> event, when the SDK is initialized
+        /// with <c>handleConsentUIAutomatically = false</c> (manual consent UI mode).
+        /// <list type="bullet">
+        /// <item><description>Android: the consent UI is added full screen to the current Activity, and the Back button navigates in it.</description></item>
+        /// <item><description>iOS: the consent UI is presented from the top-most view controller of the key window.</description></item>
+        /// </list>
+        /// The plugin removes the consent UI when the <c>ConsentUIFinished</c> event is triggered.
+        /// To dismiss it from the app, call <c>HideNotice()</c> / <c>HidePreferences()</c>.
+        /// Does nothing (a message is logged) if there is no consent UI to display.
+        /// </summary>
+        public void ShowConsentUI()
+        {
+            didomiForPlatform.ShowConsentUI();
+        }
+
+        /// <summary>
         /// Show the preferences popup for purposes
         /// </summary>
         /// <param name="view">Optional: Specify which view to open</param>

@@ -316,6 +316,11 @@ namespace IO.Didomi.SDK.IOS
             DidomiFramework.ShowNotice();
         }
 
+        public void ShowConsentUI()
+        {
+            DidomiFramework.ShowConsentUI();
+        }
+
         public void UpdateSelectedLanguage(string languageCode)
         {
             DidomiFramework.UpdateSelectedLanguage(languageCode);

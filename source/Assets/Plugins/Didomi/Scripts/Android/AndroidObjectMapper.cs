@@ -473,7 +473,8 @@ namespace IO.Didomi.SDK.Android
                     parameters.regionCode,
                     parameters.isUnderage,
                     parameters.sdkPath,
-                    parameters.apiPath);
+                    parameters.apiPath,
+                    parameters.handleConsentUIAutomatically);
         }
 
         public static AndroidJavaObject ConvertToJavaDidomiUserParameters(DidomiUserParameters parameters, AndroidJavaObject activity) {
