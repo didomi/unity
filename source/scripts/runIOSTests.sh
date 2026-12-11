@@ -26,6 +26,7 @@ TIMEOUT=${IOS_TESTS_TIMEOUT:-900}
 mkdir -p "$projectDir/artifacts"
 
 . "$scriptsDir/ensureUnityClosed.sh"
+. "$scriptsDir/explainUnityFailure.sh"
 ensure_unity_closed "$projectDir" || exit 1
 rm -rf "$PLAYER_PATH" "$DERIVED_DATA_PATH" "$RESULTS_PATH" "$PLAYER_LOG_PATH"
 
@@ -36,6 +37,7 @@ result=$?
 if [ $result -ne 0 ] || [ ! -d "$PLAYER_PATH/Unity-iPhone.xcodeproj" ]
 then
     echo "Xcode project generation failed with exit code $result, see $LOG_PATH"
+    explain_unity_failure $result "$LOG_PATH"
     exit 1
 fi
 
