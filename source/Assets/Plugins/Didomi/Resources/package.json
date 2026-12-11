@@ -2,7 +2,7 @@
 	"name": "com.didomi.unityplugin",
 	"displayName": "Native Didomi",
 	"agentName": "Didomi Unity SDK",
-	"version": "2.36.1",
+	"version": "2.37.0",
 	"iosNativeVersion": "2.56.0",
 	"androidNativeVersion": "2.56.0",
 	"androidxAppCompatVersion": "1.6.1",
