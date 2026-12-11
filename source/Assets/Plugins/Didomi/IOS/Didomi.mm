@@ -338,6 +338,11 @@ void setUserAgent(char* name, char* version)
     [[Didomi shared] setUserAgentWithName: CreateNSString(name) version:CreateNSString(version)];
 }
 
+// True when the SDK was initialized with handleConsentUIAutomatically = false. In automatic mode, the iOS SDK also
+// triggers onConsentUIFinished (e.g. standalone preferences closed): the consent UI events are then ignored,
+// as on Android where they are only triggered in manual mode.
+static BOOL isManualConsentUIMode = NO;
+
 void initializeWithParameters(char* apiKey, char* localConfigurationPath, char* remoteConfigurationURL, char* providerId, bool disableDidomiRemoteConfig, char* languageCode, char* noticeId, char* countryCode, char* regionCode, bool isUnderage, char* sdkPath, char* apiPath, bool handleConsentUIAutomatically)
 {
     if (!handleConsentUIAutomatically) {
@@ -358,6 +363,7 @@ void initializeWithParameters(char* apiKey, char* localConfigurationPath, char* 
             isUnderage: isUnderage
             handleConsentUIAutomatically: NO
         ];
+        isManualConsentUIMode = YES;
         [[Didomi shared] initialize: parameters];
         return;
     }
@@ -376,6 +382,7 @@ void initializeWithParameters(char* apiKey, char* localConfigurationPath, char* 
         sdkPath: CreateNSStringNullable(sdkPath)
         apiPath: CreateNSStringNullable(apiPath)
     ];
+    isManualConsentUIMode = NO;
     [[Didomi shared] initialize: parameters];
 }
 
@@ -566,7 +573,7 @@ static UIWindow *GetKeyWindow(void)
 static UIViewController *GetTopMostViewController(void)
 {
     UIViewController *controller = GetKeyWindow().rootViewController ?: UnityGetGLViewController();
-    while (controller.presentedViewController != nil && !controller.presentedViewController.isBeingDismissed) {
+    while (controller.presentedViewController != nil) {
         controller = controller.presentedViewController;
     }
     return controller;
@@ -595,9 +602,44 @@ static void PresentConsentUIController(UIViewController *controller)
         NSLog(@"Didomi - Unable to display the consent UI: no view controller to present it from");
         return;
     }
-    // The controller keeps the modalPresentationStyle set by the SDK
+    // UIKit rejects a presentation while the top-most controller is being presented or dismissed:
+    // present once the transition is over (e.g. the notice being closed when the preferences are opened)
+    id<UIViewControllerTransitionCoordinator> coordinator = presenter.transitionCoordinator;
+    if (coordinator != nil) {
+        [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+            if (pendingConsentUIController == controller) {
+                PresentConsentUIController(controller);
+            }
+        }];
+        return;
+    }
+    // The controller keeps the modalPresentationStyle set by the SDK.
+    // It stays pending until it is displayed, so that a failed presentation can be retried
     [consentUIControllersPresentedByPlugin addObject:controller];
-    [presenter presentViewController:controller animated:YES completion:nil];
+    [presenter presentViewController:controller animated:YES completion:^{
+        if (pendingConsentUIController == controller) {
+            pendingConsentUIController = nil;
+        }
+    }];
+}
+
+/**
+ Dismiss a consent UI presented by the plugin, once its presentation is over if it is still animating.
+ */
+static void DismissConsentUIController(UIViewController *controller)
+{
+    id<UIViewControllerTransitionCoordinator> coordinator = controller.transitionCoordinator;
+    if (coordinator != nil) {
+        [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+            DismissConsentUIController(controller);
+        }];
+        return;
+    }
+    // Ask the presenting controller: dismissing a controller that presented another one would only dismiss the latter.
+    // This also dismisses the controllers presented over it, whose finished event the SDK may skip: forget them
+    [controller.presentingViewController dismissViewControllerAnimated:YES completion:^{
+        IsConsentUIPresentedByPlugin();
+    }];
 }
 
 static void HandleConsentUIReady(DDMUIEvent * _Nullable event)
@@ -617,6 +659,13 @@ static void HandleConsentUIFinished(DDMUIEvent * _Nullable event)
 {
     UIViewController *controller = event.viewController;
     if (controller == nil) {
+        // No controller in the event: end the whole session
+        pendingConsentUIController = nil;
+        NSArray<UIViewController *> *controllers = [consentUIControllersPresentedByPlugin copy];
+        [consentUIControllersPresentedByPlugin removeAllObjects];
+        for (UIViewController *presented in controllers) {
+            DismissConsentUIController(presented);
+        }
         return;
     }
     if (pendingConsentUIController == controller) {
@@ -629,11 +678,7 @@ static void HandleConsentUIFinished(DDMUIEvent * _Nullable event)
         return;
     }
     [consentUIControllersPresentedByPlugin removeObject:controller];
-    // Ask the presenting controller: dismissing a controller that presented another one would only dismiss the latter
-    UIViewController *presenting = controller.presentingViewController;
-    if (presenting != nil) {
-        [presenting dismissViewControllerAnimated:YES completion:nil];
-    }
+    DismissConsentUIController(controller);
 }
 
 void showConsentUI()
@@ -1397,6 +1442,9 @@ void addEventListener( void (*event_listener_handler) (int, char *), void (*sync
 
     eventListener.onConsentUIReady = ^(DDMUIEvent * _Nullable event){
 
+        if (!isManualConsentUIMode) {
+            return;
+        }
         HandleConsentUIReady(event);
         event_listener_handler(DDMEventTypeOnConsentUIReady, NULL);
 
@@ -1404,6 +1452,9 @@ void addEventListener( void (*event_listener_handler) (int, char *), void (*sync
 
     eventListener.onConsentUIFinished = ^(DDMUIEvent * _Nullable event){
 
+        if (!isManualConsentUIMode) {
+            return;
+        }
         // Dismiss the consent UI presented by the plugin before notifying the app
         HandleConsentUIFinished(event);
         event_listener_handler(DDMEventTypeOnConsentUIFinished, NULL);
