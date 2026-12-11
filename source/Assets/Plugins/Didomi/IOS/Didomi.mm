@@ -602,15 +602,24 @@ static void PresentConsentUIController(UIViewController *controller)
         NSLog(@"Didomi - Unable to display the consent UI: no view controller to present it from");
         return;
     }
-    // UIKit rejects a presentation while the top-most controller is being presented or dismissed:
-    // present once the transition is over (e.g. the notice being closed when the preferences are opened)
-    id<UIViewControllerTransitionCoordinator> coordinator = presenter.transitionCoordinator;
-    if (coordinator != nil) {
-        [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+    // UIKit rejects a presentation while the top-most controller is being presented or dismissed: present once the
+    // transition is over: retry on the next main loop turn, once UIKit has updated the hierarchy
+    void (^retry)(void) = ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
             if (pendingConsentUIController == controller) {
                 PresentConsentUIController(controller);
             }
+        });
+    };
+    id<UIViewControllerTransitionCoordinator> coordinator = presenter.transitionCoordinator;
+    if (coordinator != nil) {
+        [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+            retry();
         }];
+        return;
+    }
+    if (presenter.isBeingPresented || presenter.isBeingDismissed) {
+        retry();
         return;
     }
     // The controller keeps the modalPresentationStyle set by the SDK.
